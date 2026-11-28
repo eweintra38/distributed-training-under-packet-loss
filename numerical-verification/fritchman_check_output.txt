@@ -1,0 +1,4 @@
+mean loss rate 0.2188, spectral radius of P*Lambda 0.950
+closed form:  m1 = 3.2500  m2 = 122.2500
+simulation:   E[A] = 3.2373  E[A^2] = 121.3998  (20000 links, 5000 iterations)
+independent losses at the same rate: m1 = 0.2800  m2 = 0.4368

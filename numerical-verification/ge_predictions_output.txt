@@ -1,0 +1,11 @@
+mean loss rate 0.0727; variance factor (both) 1.0784; owner weight 0.1348
+
+Gilbert-Elliott
+  uncorrelated                 mean age 0.1815 | owner-copy 0.1815 | pair drift 0.3471
+  AdamW momentum (beta 0.9)    mean age 0.1815 | owner-copy 0.6336 | pair drift 1.2128
+  constant                     mean age 0.1815 | owner-copy 0.7693 | pair drift 1.4727
+
+i.i.d. p = 0.0727
+  uncorrelated                 mean age 0.0784 | owner-copy 0.0784 | pair drift 0.1462
+  AdamW momentum (beta 0.9)    mean age 0.0784 | owner-copy 0.0894 | pair drift 0.1667
+  constant                     mean age 0.0784 | owner-copy 0.0907 | pair drift 0.1692

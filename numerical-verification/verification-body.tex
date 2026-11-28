@@ -1,0 +1,276 @@
+\appendix
+
+\section{Numerical Verification of the Analysis}
+\label{app:verification}
+
+We checked the results of Section~\ref{sec:model} numerically in three ways: by exact enumeration of all delivery patterns over a short horizon, by Monte Carlo simulation of the staleness and aggregation processes, and by a simulation of the full protocol, steps~(1)--(4), with SGD. The checks are the scripts in this folder: \texttt{appendix\_checks.py} for Appendices~\ref{app:drift} to~\ref{app:granularity}, \texttt{fritchman\_check.py} for the Fritchman chain and \texttt{bf16\_momentum\_check.py} for Appendix~\ref{app:bf16}. The script \texttt{drop\_log\_mirror.py} for Appendix~\ref{app:measurements} is in the simulator repository. They need only NumPy and use fixed random seeds. Theorem, section, table and equation numbers outside this appendix refer to the thesis. As in Section~\ref{sec:experiments}, drift quantities are given in units of \(\sigma_j^2\), the mean squared update of the shard.
+
+\subsection{Model Drift}
+\label{app:drift}
+
+\paragraph{Exact enumeration.}
+For \(p_\theta=2/5\) and \(t=1,\dots,8\), we enumerated all \(2^{2t}\) delivery patterns of the broadcasts to two non-owners \(W_i\) and \(W_k\), applied step~(4) to each pattern, and recorded every copy as a sum of updates. This gives the pair drift \(\mathbb{E}\|D_t\|^2\) and the owner--copy error exactly, in rational arithmetic, for uncorrelated and for constant updates (Table~\ref{tab:app-enum}). For uncorrelated updates, the results equal the expressions~\eqref{eq:a-t} and~\eqref{eq:E-t} in the proof of Theorem~\ref{thm:drift} exactly for every \(t\). For constant updates, they increase with \(t\) and approach the bounds of Corollary~\ref{cor:iid} from below.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{\textbf{Exact drift by enumeration.} All delivery patterns at \(p_\theta=2/5\), in units of \(\sigma_j^2\). The uncorrelated columns equal the finite-\(t\) expressions~\eqref{eq:a-t} and~\eqref{eq:E-t} exactly; the constant columns increase towards the bounds of Corollary~\ref{cor:iid}.}
+\label{tab:app-enum}
+\begin{tabular}{ccccc}
+\toprule
+ & \multicolumn{2}{c}{Pair drift} & \multicolumn{2}{c}{Owner--copy error} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\(t\) & uncorrelated & constant & uncorrelated & constant \\
+\midrule
+1 & 0.4800 & 0.4800 & 0.4000 & 0.4000 \\
+2 & 0.7488 & 1.1328 & 0.5600 & 0.8800 \\
+3 & 0.8686 & 1.6212 & 0.6240 & 1.2000 \\
+4 & 0.9185 & 1.9144 & 0.6496 & 1.3792 \\
+5 & 0.9388 & 2.0719 & 0.6598 & 1.4714 \\
+6 & 0.9469 & 2.1512 & 0.6639 & 1.5164 \\
+7 & 0.9502 & 2.1895 & 0.6656 & 1.5377 \\
+8 & 0.9515 & 2.2074 & 0.6662 & 1.5475 \\
+\midrule
+Limit \(t\to\infty\) & 0.9524 & 2.2222 & 0.6667 & 1.5556 \\
+ & Thm.~\ref{thm:drift}(ii) & Cor.~\ref{cor:iid}(ii) & Thm.~\ref{thm:drift}(i) & Cor.~\ref{cor:iid}(i) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Monte Carlo.}
+Table~\ref{tab:app-mc} reports the steady state, averaged over iterations 100 to 199 of 200{,}000 independent runs, for four kinds of updates. Three are \(\Delta\theta_t^{(j)}=\mu+s\,\xi_t\) with i.i.d.\ standard normal \(\xi_t\) and \(\mu^2+s^2=1\): uncorrelated (\(\mu=0\)), constant (\(\mu=1\)) and mixed (\(\mu=0.6\), \(s=0.8\)) updates. The fourth are momentum updates \(\Delta\theta_t^{(j)}=m_t\) with \(m_t=\beta m_{t-1}+(1-\beta)\,\xi_t\) and \(\beta=0.9\), which is how AdamW forms its update from uncorrelated gradients. By Lemma~\ref{lem:age}, two copies differ by a window of consecutive updates whose length is independent of the updates. For stationary updates whose correlation at lag \(k\) is \(\rho(k)\), the drift therefore tends to
+\begin{equation}
+\sigma_j^2\,\mathbb{E}\Bigl[\sum_{u,v=1}^{L}\rho(|u-v|)\Bigr],
+\end{equation}
+where \(L=|G_i-G_k|\) for the pair drift and \(L=G_i\) for the owner--copy error, with \(G_i,G_k\) as in the proof. Mixed updates have \(\rho(k)=\mu^2\) for \(k\ge1\), which gives \(\mu^2\) times the value for constant updates plus \(s^2\) times the value for uncorrelated updates; momentum updates have \(\rho(k)=\beta^k\). All measured values agree with the predictions to within 0.3\%. Section~\ref{sec:exp-predictions} uses the momentum values to predict where the measured drift falls within its range.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{\textbf{Steady-state drift, Monte Carlo.} Simulation with 200{,}000 runs against Theorem~\ref{thm:drift}, Corollary~\ref{cor:iid} and the window formula above, in units of \(\sigma_j^2\). Mixed updates: \(\mu=0.6\), \(s=0.8\). Momentum updates: \(\beta=0.9\).}
+\label{tab:app-mc}
+\begin{tabular}{llcccc}
+\toprule
+ & & \multicolumn{4}{c}{\(p_\theta\)} \\
+\cmidrule(lr){3-6}
+Updates & & 0.1 & 0.2 & 0.3 & 0.4 \\
+\midrule
+\multicolumn{6}{l}{\emph{Pair drift}} \\
+Uncorrelated & simulated                    & 0.2019 & 0.4164 & 0.6595 & 0.9529 \\
+             & Theorem~\ref{thm:drift}(ii)  & 0.2020 & 0.4167 & 0.6593 & 0.9524 \\
+Constant     & simulated                    & 0.2468 & 0.6254 & 1.2265 & 2.2258 \\
+             & Corollary~\ref{cor:iid}(ii)  & 0.2469 & 0.6250 & 1.2245 & 2.2222 \\
+Mixed        & simulated                    & 0.2181 & 0.4914 & 0.8637 & 1.4122 \\
+             & predicted                    & 0.2182 & 0.4917 & 0.8628 & 1.4095 \\
+Momentum     & simulated                    & 0.2420 & 0.5999 & 1.1482 & 2.0250 \\
+             & predicted                    & 0.2420 & 0.5996 & 1.1471 & 2.0238 \\
+\midrule
+\multicolumn{6}{l}{\emph{Owner--copy error}} \\
+Uncorrelated & simulated                    & 0.1111 & 0.2498 & 0.4285 & 0.6668 \\
+             & Theorem~\ref{thm:drift}(i)   & 0.1111 & 0.2500 & 0.4286 & 0.6667 \\
+Constant     & simulated                    & 0.1357 & 0.3750 & 0.7966 & 1.5567 \\
+             & Corollary~\ref{cor:iid}(i)   & 0.1358 & 0.3750 & 0.7959 & 1.5556 \\
+Mixed        & simulated                    & 0.1200 & 0.2947 & 0.5608 & 0.9875 \\
+             & predicted                    & 0.1200 & 0.2950 & 0.5608 & 0.9867 \\
+Momentum     & simulated                    & 0.1332 & 0.3599 & 0.7476 & 1.4200 \\
+             & predicted                    & 0.1331 & 0.3598 & 0.7456 & 1.4167 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Gradient Aggregation}
+\label{app:aggregation}
+
+We drew \(2\times10^6\) instances of step~(2) for one owner and \(N=8\) workers, with pieces \(g^{(i)}=\mu_i+\xi_i\), standard normal noise \(\xi_i\) (\(\sigma_g=1\)), and i.i.d.\ losses of the non-owner pieces. Table~\ref{tab:app-agg} compares the weight of the owner's piece and the variance factor \(N\operatorname{Var}\hat g/\sigma_g^2\) with Corollary~\ref{cor:unbiased}(i) and~(iii) for equal means \(\mu_i=1\). For pieces of equal variance, the bound of Corollary~\ref{cor:unbiased}(iii) is attained, and the measured factors agree with it to within 0.2\%. The aggregate is unbiased to within the Monte Carlo error of about \(3\times10^{-4}\).
+
+Two further cases test the weights and the general-loss result. With different means \(\mu_i=i\) for \(i=0,\dots,7\), where \(W_0\) is the owner, as when replicas are stale, and \(p_g=0.4\), the mean of the aggregate is 3.1675, against \(\sum_i w_i\mu_i=3.1672\) from Corollary~\ref{cor:unbiased}(i) and 3.5 for the lossless average. With losses that are correlated across senders, where all non-owner pieces of an iteration are lost together with probability 0.4, the aggregate remains unbiased, and its variance factor is 3.797, against \(N\,\mathbb{E}[1/S_t^{(j)}]=3.8\) from Corollary~\ref{cor:unbiased}(iii) and 1.666 for independent losses at the same rate.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{\textbf{Aggregation under i.i.d.\ gradient loss.} Eight workers, \(2\times10^6\) samples. Variance factor: \(N\operatorname{Var}\hat g/\sigma_g^2\), relative to the lossless average. Last column: deviation of the mean of the aggregate from the common mean \(\mu=1\).}
+\label{tab:app-agg}
+\begin{tabular}{cccccc}
+\toprule
+ & \multicolumn{2}{c}{Owner weight \(w_j\)} & \multicolumn{2}{c}{Variance factor} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\(p_g\) & Cor.~\ref{cor:unbiased}(i) & simulated & Cor.~\ref{cor:unbiased}(iii) & simulated & \(|\mathbb{E}\hat g-\mu|\) \\
+\midrule
+0.01 & 0.1263 & 0.1263 & 1.0101 & 1.0095 & \(3.2\times10^{-4}\) \\
+0.1  & 0.1389 & 0.1389 & 1.1111 & 1.1104 & \(4.2\times10^{-4}\) \\
+0.2  & 0.1562 & 0.1562 & 1.2500 & 1.2479 & \(4.6\times10^{-4}\) \\
+0.3  & 0.1786 & 0.1785 & 1.4285 & 1.4263 & \(4.8\times10^{-4}\) \\
+0.4  & 0.2082 & 0.2082 & 1.6656 & 1.6628 & \(4.3\times10^{-4}\) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The Full Protocol}
+\label{app:protocol}
+
+We simulated steps~(1)--(4) with SGD on a least-squares problem with \(d=64\) parameters, split into \(N=8\) shards of 8 coordinates. The data are 4096 samples with standard normal features and responses with noise of standard deviation 0.5. Every worker computes a mini-batch gradient of \(B\) samples at its own replica, and \(\ell\) in Corollary~\ref{cor:bias} is the largest eigenvalue of the Hessian. Unlike in Assumption~\ref{as:update}, the updates here depend on earlier losses, because gradients are computed on stale replicas, so the simulation also tests the decoupling assumption. We used two regimes:
+\begin{itemize}
+\item \emph{Stationary.} Training starts at the optimum, with \(\eta=0.05\) and \(B=16\), so that the updates are dominated by gradient noise. We measure over iterations 2500 to 2999 of 200 runs.
+\item \emph{Descent.} Training starts away from the optimum, with \(\eta=0.002\) and \(B=64\), so that consecutive updates share the gradient direction. We measure over iterations 45 to 59 of 400 runs; there, the fraction \(f=\|\mathbb{E}\Delta\theta_t^{(j)}\|^2/\mathbb{E}\|\Delta\theta_t^{(j)}\|^2\) of the update that is common to all runs is 0.83 to 0.88.
+\end{itemize}
+
+Table~\ref{tab:app-protocol} shows the results.
+\begin{itemize}
+\item \emph{The drift does not grow with time.} In the stationary regime, iterations 500 to 999 and 2500 to 2999 give the same pair drift to within 0.3\%.
+\item \emph{Descent.} The drift lies near the upper end of the predicted range, within 1.5\% of the interpolation \(f\cdot\text{(i)}+(1-f)\cdot\text{(ii)}\) between constant and uncorrelated updates.
+\item \emph{Stationary.} The drift lies 0.3\% to 1.3\% below the value for uncorrelated updates. Near the optimum, consecutive SGD updates are slightly negatively correlated, with lag-one correlations between \(-0.021\) and \(-0.008\), because each step partly reverts the fluctuation of the previous one; this is consistent with the size of the gap. Theorem~\ref{thm:drift} is exact only for uncorrelated updates; the bounds of Corollary~\ref{cor:iid} hold in all cases.
+\item \emph{Bias.} The first bound of Corollary~\ref{cor:bias} held in every iteration of every run. The measured bias is 12\% to 16\% of the first bound and 7\% to 12\% of the second.
+\item \emph{Ablations.} With gradient loss only, the replicas agree, the drift is zero, and the bias vanishes to machine precision (\(10^{-17}\)), as Corollary~\ref{cor:unbiased}(ii) states. With parameter loss only, the drift is the same as when both channels are lossy.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{\textbf{Full protocol with SGD on least squares, \(N=8\).} Drift in units of the measured \(\sigma_j^2\); predicted ranges from uncorrelated to constant updates (Theorem~\ref{thm:drift} and Corollary~\ref{cor:iid}, as in Table~\ref{tab:predictions}). Bias / bound: mean norm of the bias of the aggregate, divided by the first (per-iteration) and the second (expected) bound of Corollary~\ref{cor:bias}.}
+\label{tab:app-protocol}
+\begin{tabular}{ccccccc}
+\toprule
+ & \multicolumn{2}{c}{Pair drift} & \multicolumn{2}{c}{Owner--copy error} & \multicolumn{2}{c}{Bias / bound} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+\((p_g,p_\theta)\) & measured & predicted & measured & predicted & first & second \\
+\midrule
+\multicolumn{7}{l}{\emph{Stationary regime}} \\
+(0.1, 0.1) & 0.2014 & 0.202--0.247 & 0.1107 & 0.111--0.136 & 0.124 & 0.072 \\
+(0.2, 0.2) & 0.4136 & 0.417--0.625 & 0.2481 & 0.250--0.375 & 0.132 & 0.083 \\
+(0.3, 0.3) & 0.6531 & 0.659--1.224 & 0.4245 & 0.429--0.796 & 0.138 & 0.085 \\
+(0.4, 0.4) & 0.9401 & 0.952--2.222 & 0.6582 & 0.667--1.556 & 0.142 & 0.081 \\
+(0.4, 0)   & 0      & 0            & 0      & 0            & --    & --    \\
+(0, 0.4)   & 0.9416 & 0.952--2.222 & 0.6593 & 0.667--1.556 & 0.158 & 0.090 \\
+\midrule
+\multicolumn{7}{l}{\emph{Descent regime}} \\
+(0.1, 0.1) & 0.2422 & 0.202--0.247 & 0.1331 & 0.111--0.136 & 0.125 & 0.078 \\
+(0.2, 0.2) & 0.5887 & 0.417--0.625 & 0.3541 & 0.250--0.375 & 0.134 & 0.098 \\
+(0.3, 0.3) & 1.1251 & 0.659--1.224 & 0.7319 & 0.429--0.796 & 0.142 & 0.109 \\
+(0.4, 0.4) & 1.9877 & 0.952--2.222 & 1.3910 & 0.667--1.556 & 0.147 & 0.115 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Loss Processes beyond i.i.d.}
+\label{app:beyond-iid}
+
+\paragraph{Bursts across iterations.}
+For the Gilbert--Elliott example after Corollary~\ref{cor:markov} (transition probabilities 0.01 and 0.10, loss probabilities 0.01 and 0.70), the closed forms give \(m_1=0.1815\) and \(m_2=0.7693\). We simulated 128 links, each with its own chain advanced once per iteration, for \(2\times10^5\) iterations, with a realized loss rate of 7.28\%. The owner--copy error was 0.1814 for uncorrelated updates and 0.7682 for constant updates: for a stationary chain, the bounds \(m_1\) and \(m_2\) of Theorem~\ref{thm:general}(iii) and~(i) are attained as \(t\) grows. For pairs of independent links, the pair drift was 0.3481 for uncorrelated and 1.479 for constant updates, below the bounds \(2m_1=0.363\) and \(2m_2=1.539\) of Theorem~\ref{thm:general}, which make no use of the independence of the links.
+
+\paragraph{A Fritchman chain.}
+Corollary~\ref{cor:markov} also covers chains with states that lose every broadcast. We checked it on a chain with one error-free state (\(d=0\)) and two error states (\(d=1\)), one with short and one with long sojourns, with transition matrix
+\begin{equation}
+P=\begin{pmatrix}0.95&0.04&0.01\\0.50&0.50&0\\0.05&0&0.95\end{pmatrix}
+\end{equation}
+(error-free state first) and a mean loss rate of 21.9\%. The closed forms give \(m_1=3.25\) and \(m_2=122.3\); a simulation of 20{,}000 links over 5{,}000 iterations gives a mean age of 3.24 and a mean squared age of 121.4. Independent losses at the same mean rate have \(m_1=0.28\) and \(m_2=0.44\). The check is the script \texttt{fritchman\_check.py}.
+
+\paragraph{Bursts within an iteration.}
+Bursts that end within one iteration reduce to independent losses when the blocks of a shard are interleaved.
+
+\begin{proposition}[Losses shorter than an iteration, with interleaving]\label{prop:reduction}
+Let Assumptions~\ref{as:update} and~\ref{as:general} hold. Suppose that in every iteration a shard is sent over each link as \(n\) packets, one block per packet, and that the sets of packets lost in different iterations are independent and identically distributed. If the blocks are assigned to the \(n\) packet positions by a uniformly random permutation drawn independently in every iteration, a form of interleaving (Ramsey, 1970), then the delivery indicators of every block are independent and identically distributed over iterations, with loss probability \(\bar p\) equal to the mean fraction of lost packets, whatever the loss pattern within an iteration. If different links are also independent, Theorem~\ref{thm:drift} and Corollary~\ref{cor:iid} apply to every block with \(p_\theta=\bar p\); otherwise Theorem~\ref{thm:general} applies with the moments \(m_1\) and \(m_2\) of independent losses at rate \(\bar p\). Without interleaving, the block at position \(c\) sees independent losses with its own probability \(p_c\), and the average over blocks of each constant of Theorem~\ref{thm:drift} and Corollary~\ref{cor:iid} is at least its value at \(\bar p\).
+\end{proposition}
+
+\begin{proof}
+Block \(b\) is lost in iteration \(t\) exactly when the packet at its position is lost. Given the loss pattern of iteration \(t\), its position is uniform and independent of the pattern, so the block is lost with probability equal to the fraction of lost packets, whose expectation is \(\bar p\). Independence of the patterns and of the permutations across iterations makes the indicators of block \(b\) independent over iterations. Without interleaving, the losses at a fixed position \(c\) are independent over iterations with probability \(p_c\), and \(\frac1n\sum_c p_c=\bar p\). The constants \(\frac{2p}{1-p^2}\), \(\frac{2p}{(1-p)^2}\), \(\frac{p}{1-p}\) and \(\frac{p(1+p)}{(1-p)^2}\) are convex in \(p\), so Jensen's inequality gives the last claim.
+\end{proof}
+
+Table~\ref{tab:app-bursts} tests Proposition~\ref{prop:reduction}. A shard of 1000 blocks, one per packet, is sent to two receivers in each of 20{,}000 iterations, with a mean loss rate of about 7.3\% in all cases:
+\begin{itemize}
+\item \emph{i.i.d.}: every packet is lost independently;
+\item \emph{Gilbert--Elliott within transfers}: a single chain with the parameters above runs through the packets of all transfers, so that bursts last about 10 packets, far fewer than the 1000 packets of a transfer;
+\item \emph{position-dependent}: the first 10\% of the packets of every transfer are lost with probability 0.45 and the others with probability 0.031, as when incast hits the start of every transfer;
+\item \emph{position-dependent, interleaved}: as before, but the blocks are assigned to packets by a random permutation drawn independently in every iteration.
+\end{itemize}
+Bursts within transfers leave the drift at its i.i.d.\ value: the same position in consecutive transfers is 1000 packets apart, far longer than the memory of the chain, so every block sees nearly independent losses at the mean rate. Position-dependent loss raises the mean drift and the drift of the worst 10\% of the blocks by a factor of 7.7, exactly as predicted by applying the i.i.d.\ formulas to every position separately. Interleaving restores the i.i.d.\ values.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{\textbf{Losses shorter than an iteration (Proposition~\ref{prop:reduction}).} A shard of 1000 blocks, one per packet, 20{,}000 iterations. Drift per block for uncorrelated updates, in units of \(\sigma_j^2\). The last two rows apply Theorem~\ref{thm:drift} at the mean loss rate and, for position-dependent loss, at the loss rate of every position, averaged over positions. For the first, second and fourth processes, the worst blocks differ from the mean only by sampling noise.}
+\label{tab:app-bursts}
+\begin{tabular}{lcccc}
+\toprule
+ & & \multicolumn{3}{c}{Drift per block} \\
+\cmidrule(lr){3-5}
+Loss process & Loss rate & owner--copy & pair & pair, worst 10\% \\
+\midrule
+i.i.d.                                  & 0.0727 & 0.0783 & 0.1461 & 0.1513 \\
+Gilbert--Elliott in transfers           & 0.0729 & 0.0786 & 0.1463 & 0.1513 \\
+Position-dependent                      & 0.0729 & 0.1106 & 0.1688 & 1.1289 \\
+Position-dependent, interleaved         & 0.0729 & 0.0786 & 0.1466 & 0.1519 \\
+\midrule
+Thm.~\ref{thm:drift}, \(p_\theta=0.0727\) & & 0.0784 & 0.1462 & 0.1462 \\
+Thm.~\ref{thm:drift} per position         & & 0.1106 & 0.1687 & 1.1285 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Shard-Level and Packet-Level Loss}
+\label{app:granularity}
+
+Our simulator draws one loss indicator per shard transfer, whereas a lossy network loses individual packets. Table~\ref{tab:app-granularity} compares the two for \(N=8\), a shard of 200 blocks, \(p=0.4\), 4000 iterations and 50 independent pairs of receivers. As stated in Section~\ref{sec:model}, the mean-square quantities are the same: the pair drift and the error of the aggregate agree with the predictions for both. Only the fluctuations within an iteration differ. The fraction of stale blocks in a copy, and the fraction of lost gradient pieces, vary about \(\sqrt{200}\approx14\) times more under shard-level loss.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{\textbf{Shard-level versus packet-level loss.} Eight workers, 200 blocks per shard, \(p_g=p_\theta=0.4\). Pair drift in units of \(\sigma_j^2\) (Theorem~\ref{thm:drift}(ii)); \(\mathbb{E}(\hat g-\mu)^2\) per coordinate for \(\sigma_g=1\) (Corollary~\ref{cor:unbiased}(iii)); stale fraction: fraction of the blocks of a copy that are stale; lost fraction: fraction of the non-owner gradient blocks that are lost.}
+\label{tab:app-granularity}
+\begin{tabular}{lcccc}
+\toprule
+ & & & \multicolumn{2}{c}{Standard deviation per iteration} \\
+\cmidrule(lr){4-5}
+Loss unit & Pair drift & \(\mathbb{E}(\hat g-\mu)^2\) & stale fraction & lost fraction \\
+\midrule
+Shard (simulator)      & 0.9493 & 0.2080 & 0.4897 & 0.1862 \\
+Packet                 & 0.9531 & 0.2076 & 0.0347 & 0.0133 \\
+\midrule
+Theory, shard          & 0.9524 & 0.2082 & 0.4899 & 0.1852 \\
+Theory, packet         & 0.9524 & 0.2082 & 0.0346 & 0.0131 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Measurement Pipeline}
+\label{app:measurements}
+
+Before running on the accelerators, we checked the measurements of Section~\ref{sec:experiments} on a NumPy re-implementation of the simulator's logging. It follows the per-worker accumulation of the measured quantities, measures the staleness errors before lost shards are restored, and obtains the pair drift from a single all-reduce through the identity
+\begin{equation}
+\sum_{i<k}\bigl\|\theta_t^{(i,j)}-\theta_t^{(k,j)}\bigr\|^2
+=m\sum_i\|e_i\|^2-\Bigl\|\sum_i e_i\Bigr\|^2,
+\qquad e_i=\theta_t^{(i,j)}-\theta_t^{(j)},
+\end{equation}
+where the sums run over the \(m=N-1\) non-owner copies of shard \(j\). The identity matched a direct computation to within \(10^{-13}\). For uncorrelated updates, \(p_g=p_\theta=0.4\), \(N=8\), 4000 iterations and three repeats, the summary tool of the repository reported for the late window a mean staleness age of \(0.668\pm0.008\), an owner--copy error of \(0.667\pm0.008\), a pair drift of \(0.975\pm0.022\) and a variance factor of \(1.663\pm0.001\), against the predictions 0.667, 0.667, 0.952 and 1.666 of Table~\ref{tab:predictions}. This checks the estimators; the implementation on the accelerators is exercised by the experiments themselves.
+
+\subsection{bf16 Rounding of the Replicas}
+\label{app:bf16}
+
+This model tests the explanation of Section~\ref{sec:exp-results} for the late-window drift. Each coordinate of the owner's fp32 master copy moves by \(\eta\,u_t\), where \(u_t\) is a momentum update, \(m_t=\beta m_{t-1}+(1-\beta)\,\xi_t\) with i.i.d.\ standard normal \(\xi_t\) and \(\beta=0.9\), scaled to unit variance; this is how AdamW forms its update from noisy gradients. The owner broadcasts the value rounded to a grid of spacing \(q\), the local spacing of bf16 numbers, and two non-owner copies miss each broadcast independently with probability \(p_\theta=0.4\). As in the simulator, the owner--copy error and the pair drift are measured on the rounded values and divided by the mean squared change of the rounded value per iteration. We simulate 20{,}000 coordinates for 3{,}000 iterations, with random rounding phases (Table~\ref{tab:app-bf16}).
+
+When a step is much larger than the spacing, rounding does not matter, and the values equal those of real-valued momentum updates (Appendix~\ref{app:drift}). As the step falls below the spacing, a copy changes only when the master value crosses a rounding boundary, and the changes of consecutive iterations partly cancel: the drift falls to the value for uncorrelated updates and, for very small steps, slightly below it. The early and late windows of the main model correspond to steps of about one and a few tenths of a spacing (Section~\ref{sec:exp-results}). Without momentum (\(\beta=0\)), an AdamW step is about the learning rate instead of \(\sqrt{(1-\beta)/(1+\beta)}\approx0.23\) times it, so at the same learning rate it is about 4.4 times larger relative to the spacing: about 4.4 spacings early and 1.3 late. There the model gives values close to the uncorrelated ones, as measured in the run without momentum (Table~\ref{tab:x3}). The model is the script \texttt{bf16\_momentum\_check.py}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{\textbf{Drift of bf16 copies under momentum updates.} \(p_\theta=0.4\), momentum \(\beta=0.9\) unless noted; drift in units of the mean squared change of the rounded value per iteration. Real-valued values: 1.417 and 2.024 for momentum updates, 0.667 and 0.952 for uncorrelated updates.}
+\label{tab:app-bf16}
+\begin{tabular}{ccc}
+\toprule
+Step / bf16 spacing & Owner--copy error & Pair drift \\
+\midrule
+10   & 1.413 & 2.020 \\
+3    & 1.396 & 1.996 \\
+1    & 1.270 & 1.816 \\
+0.5  & 1.010 & 1.444 \\
+0.3  & 0.793 & 1.133 \\
+0.1  & 0.650 & 0.930 \\
+0.03 & 0.647 & 0.925 \\
+\midrule
+4.4, no momentum (\(\beta=0\)) & 0.664 & 0.950 \\
+1.3, no momentum (\(\beta=0\)) & 0.643 & 0.919 \\
+\bottomrule
+\end{tabular}
+\end{table}
+

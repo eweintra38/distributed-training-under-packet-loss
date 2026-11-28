@@ -1,0 +1,3 @@
+[submodule "megatron"]
+	path = megatron
+	url = https://github.com/eweintra38/Megatron-LM-PacketLoss.git

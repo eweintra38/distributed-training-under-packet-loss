@@ -1,0 +1,30 @@
+% Supplement to the thesis "Distributed Training under Packet Loss":
+% the detailed numerical checks of the analysis (Section 3 of the thesis).
+% Build: pdflatex verification.tex (twice).
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{caption}
+\captionsetup{font=small}
+\captionsetup[table]{position=top}
+\setlength{\parskip}{0.6em}
+\setlength{\emergencystretch}{2em}
+\newtheorem{proposition}{Proposition}[section]
+
+\input{thesis-labels}
+
+\title{Numerical Verification of the Analysis\\[0.5ex]
+\large Supplement to the thesis ``Distributed Training under Packet Loss''}
+\author{Erez Weintraub}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\noindent This supplement reports the numerical checks of the results of Section~3 of the thesis in full. The thesis states the outcome in one paragraph at the end of that section. The scripts and their stored output are in the same folder as this document.
+
+\input{verification-body}
+
+\end{document}
