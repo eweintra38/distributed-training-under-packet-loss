@@ -5,6 +5,9 @@ repository (commit `ea9b0c3` of
 [eweintra38/Megatron-LM-PacketLoss](https://github.com/eweintra38/Megatron-LM-PacketLoss)).
 The simulator, its settings and its measurements are documented in `megatron/PACKET_LOSS.md`.
 
+The thesis reports the main experiments. All experiments, with every table and figure, are in the
+supplement [`additional-results.pdf`](additional-results.pdf) (source: `additional-results.tex`).
+
 ## Results of all runs
 
 `experiments.csv` has one row per run (147 runs).

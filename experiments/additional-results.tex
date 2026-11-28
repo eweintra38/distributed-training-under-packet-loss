@@ -1,0 +1,36 @@
+% Supplement to the thesis "Distributed Training under Packet Loss":
+% the experimental results in full, with all tables and figures.
+% Build: pdflatex, bibtex, pdflatex, pdflatex on additional-results.tex.
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[numbers]{natbib}
+\usepackage{caption}
+\captionsetup{font=small}
+\captionsetup[table]{position=top}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{0.6em}
+\setlength{\emergencystretch}{2em}
+
+\input{thesis-labels}
+
+\title{Experimental Results in Full\\[0.5ex]
+\large Supplement to the thesis ``Distributed Training under Packet Loss''}
+\author{Erez Weintraub}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\noindent The thesis reports the main experiments in its Section~5. This supplement reports all experiments, including those that the thesis summarizes in one sentence: the 374M model, longer training, the number of workers, each loss channel at every loss rate, smaller batches, the runs in fp32 and without momentum, and all benchmarks. Theorem, corollary and section numbers outside this section refer to the thesis. The results of every run are in \texttt{experiments.csv}.
+
+\input{additional-results-body}
+
+\bibliographystyle{unsrturl}
+\bibliography{references}
+
+\end{document}

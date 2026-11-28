@@ -16,7 +16,7 @@ in Megatron-LM on Gaudi 3 accelerators with simulated packet loss.
 | Folder | What it holds | Thesis part |
 |---|---|---|
 | `numerical-verification/` | NumPy scripts that check every result of the analysis, their stored output, and a supplement with the detailed tables (`verification.pdf`) | Section 3 |
-| `experiments/` | How the training runs were made, and the results of all 147 runs (`experiments.csv`) | Sections 4 and 5 |
+| `experiments/` | How the training runs were made, the results of all 147 runs (`experiments.csv`), and a supplement with all experiments, tables and figures (`additional-results.pdf`) | Sections 4 and 5 |
 | `megatron/` | Megatron-LM with the packet-loss simulator, at the commit used for all runs | Section 4 |
 
 `megatron/` is a git submodule that points to
