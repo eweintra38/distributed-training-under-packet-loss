@@ -91,6 +91,15 @@ loss as Megatron-LM within the sampling error.
   node-hours (8,580 accelerator-hours), of which the 15 runs of the 1.16B model took 750 node-hours.
   One node has eight Gaudi 3 accelerators.
 
+## Cost of the simulation
+
+The column `ms_per_it` of `experiments.csv` gives the time per iteration. On eight workers,
+simulating losses at rates 0.4 and 0.4 lengthens an iteration by about 2% compared with the same
+code without loss (308 against 302 ms for the 134M model, 587 against 573 ms for the 374M model,
+means over three repeats). The simulator costs more with more workers: 48% to 83% for the 134M model
+on 16 to 64 workers, and 142% for the 1.16B model on 32 workers. This is the cost of the simulation,
+not of a lossy transport.
+
 ## Settings of the main grid
 
 | Setting | Variables | 134M model | 374M model |
