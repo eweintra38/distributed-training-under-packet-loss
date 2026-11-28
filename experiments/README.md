@@ -71,7 +71,8 @@ python -m lm_eval --model hf --model_args pretrained=run1/hf,dtype=float32 \
 The reported measures are the accuracy on PIQA, ARC-Easy, ARC-Challenge, SciQ and WinoGrande, the
 length-normalized accuracy (`acc_norm`) on HellaSwag, and the accuracy and perplexity on LAMBADA
 (OpenAI version). The same pipeline reproduces the published scores of GPT-2 small (PIQA 62.9%,
-HellaSwag 31.1%, LAMBADA 32.6% at perplexity 40.1).
+HellaSwag 31.1%, LAMBADA 32.6% at perplexity 40.1). A converted checkpoint gives the same validation
+loss as Megatron-LM within the sampling error.
 
 ## Software environment
 
