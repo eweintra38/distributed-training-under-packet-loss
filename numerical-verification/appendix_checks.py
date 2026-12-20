@@ -1,20 +1,20 @@
-"""Numerical checks of the revised Section 3, as reported in Appendix A of the thesis.
+"""Numerical checks of Section 3 of the thesis, reported in full in the supplement verification.pdf.
 
-Model (Section 3): N workers, shard j owned by W_j; the owner's own gradient piece is always
-counted (S >= 1, no fallback); a worker that misses a broadcast keeps its old copy.
+Model (Section 3): N workers, shard j owned by W_j. The owner's own gradient piece is always
+counted (S >= 1, no fallback). A worker that misses a broadcast keeps its old copy.
 
   A1  exact enumeration of Theorem 3.1 (rational arithmetic)
   A2  Monte Carlo of Theorem 3.1 in the steady state: uncorrelated, constant, mixed and
       momentum updates
-  A3  Corollary 3.2 (weights, unbiasedness, variance) and Corollary 3.6 (correlated senders)
-  A4  full protocol, steps (1)-(4), with SGD on least squares: drift and Corollary 3.3
-  A5  Section 3.3: Gilbert-Elliott across iterations, bursts within an iteration, interleaving
+  A3  Corollary 3.6 (weights, unbiasedness, variance), also with losses correlated across senders
+  A4  full protocol, steps (1)-(4), with SGD on least squares: drift and Corollary 3.7
+  A5  Section 3.2: Gilbert-Elliott across iterations, bursts within an iteration, interleaving
   A6  shard-level vs packet-level loss
 
-(The thesis groups A1-A2 as Appendix A.1 and A3 as A.2; A4-A6 are A.3-A.5. Appendix A.6 uses
-drop_log_mirror.py.)
+(verification.pdf reports A1 and A2 in its Appendix A.1, A3 in A.2 and A4 to A6 in A.3 to A.5.
+Its Appendix A.6 uses drop_log_mirror.py.)
 
-Usage: python appendix_checks.py [A1 A2 ...]   (Python 3.8+, NumPy; fixed seeds; all checks
+Usage: python appendix_checks.py [A1 A2 ...]   (Python 3.8+ and NumPy, fixed seeds, all checks
 take a few minutes, A4 the longest)
 """
 import itertools
@@ -43,7 +43,7 @@ def own_gen(p):                     # (iii), general
     return p * (1 + p) / (1 - p) ** 2
 
 
-def w_owner(N, p):                  # Corollary 3.2 (i)
+def w_owner(N, p):                  # Corollary 3.6 (i)
     return (1 - p ** N) / (N * (1 - p))
 
 
@@ -171,7 +171,7 @@ def a3(N=8, R=2_000_000):
     wj = w_owner(N, p)
     pred = wj * mu[0] + (1 - wj) / (N - 1) * mu[1:].sum()
     print(f"  (i) mu_i = i, p = 0.4: E g = {gh.mean():.4f}, predicted {pred:.4f}, lossless mean {mu.mean():.4f}")
-    # Corollary 3.6: losses correlated across senders (all non-owner pieces lost together w.p. p)
+    # Corollary 3.6(iii) with losses correlated across senders (all non-owner pieces lost together w.p. p)
     lost = rng.random(R) < p
     s = np.broadcast_to(~lost[:, None], (R, N)).copy()
     s[:, 0] = True
@@ -211,7 +211,7 @@ def protocol(pg, pt, theta0, prob, *, eta, B, T, R, windows, seed=0):
     dprev = np.zeros((R, N4, SH4))
     for t in range(T):
         theta = rep[:, OWNER, COORD]                          # reference model
-        # Corollary 3.3 at the start of iteration t: E[g_hat | F_t] = sum_i w_i grad L(rep_i)
+        # Corollary 3.6(i) at the start of iteration t: E[g_hat | F_t] = sum_i w_i grad L(rep_i)
         grads = rep @ H - c                                   # (R, N, D)
         bias = ((W[None] * grads).sum(1) - (theta @ H - c)).reshape(R, N4, SH4)
         bias = np.linalg.norm(bias, axis=-1)                  # (R, shard)
@@ -248,7 +248,7 @@ def protocol(pg, pt, theta0, prob, *, eta, B, T, R, windows, seed=0):
     for (lo, hi), acc in zip(windows, out):
         m = hi - lo
         r = {k: (v / m if k != "viol" else v) for k, v in acc.items()}
-        # second bound of Corollary 3.3 with sigma_m^2 = measured mean update size of shard m
+        # second bound of Corollary 3.7 with sigma_m^2 = measured mean update size of shard m
         r["bound2"] = ell * np.sqrt(pt * (1 + pt)) / (1 - pt) * np.sqrt(N4 * r["sig2"])
         res.append(r)
     return res
@@ -285,7 +285,7 @@ def a4():
 
 
 # ---------- A5 ----------
-P_GB, P_BG, D_G, D_B = 0.01, 0.10, 0.01, 0.70                # example of Section 3.3
+P_GB, P_BG, D_G, D_B = 0.01, 0.10, 0.01, 0.70                # example of Section 3.2
 PI_B = P_GB / (P_GB + P_BG)
 P_BAR = (1 - PI_B) * D_G + PI_B * D_B
 

@@ -1,7 +1,7 @@
 """Corollary 3.5 for a Fritchman-type channel: closed-form age moments against a direct simulation.
 
 Three states: one error-free state (loss probability 0) and two error states (loss probability 1)
-for short and long bursts. Appendix A.4 of the thesis; the Gilbert-Elliott case is in appendix_checks.py (A5).
+for short and long bursts. Appendix A.4 of the supplement verification.pdf. The Gilbert-Elliott case is in appendix_checks.py (A5).
 
 Usage: python fritchman_check.py   (NumPy only, fixed seed)
 """

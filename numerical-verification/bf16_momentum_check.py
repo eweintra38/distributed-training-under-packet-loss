@@ -1,12 +1,12 @@
 """Does bf16 rounding of the replicas explain the low late-window drift?
 
 Per coordinate: fp32 master x_t moves by eta * u_t, where u_t is a momentum update
-(m_t = beta m_{t-1} + (1 - beta) xi_t, scaled to unit variance; correlation beta^k at lag k,
+(m_t = beta m_{t-1} + (1 - beta) xi_t, scaled to unit variance, with correlation beta^k at lag k,
 as AdamW forms its update from noisy gradients). Workers hold bf16 copies, modelled as rounding
 to a uniform grid of spacing q (the local bf16 spacing). Broadcasts are lost i.i.d. with p = 0.4.
 Measured as in the simulator: owner-copy error and pair drift of the ROUNDED copies, in units of
-the mean squared ROUNDED update. Real-valued theory (Appendix A.1, momentum): owner 1.417,
-pair 2.024; uncorrelated values 0.667 and 0.952.
+the mean squared ROUNDED update. Real-valued theory (verification.pdf, Appendix A.1, momentum): owner 1.417
+and pair 2.024, uncorrelated values 0.667 and 0.952.
 
 Usage: py -3.14 bf16_momentum_check.py
 """

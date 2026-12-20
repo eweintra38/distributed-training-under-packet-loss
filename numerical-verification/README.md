@@ -27,7 +27,7 @@ Run a script with `python <script>.py`. `appendix_checks.py` also accepts part n
 | A2 | Monte Carlo, 200,000 runs, steady state, with uncorrelated, constant, mixed and momentum updates | Limits of Theorem 3.1, bounds of Corollary 3.4, Lemma 3.2 with the window formula for correlated updates |
 | A3 | Monte Carlo, 2,000,000 samples, N = 8 | Corollary 3.6: weights, unbiasedness, variance, also with losses correlated across senders |
 | A4 | Full protocol, steps (1) to (4), SGD on least squares | Corollary 3.7, the decoupling in Assumption A3, drift does not grow with time |
-| A5 | Gilbert-Elliott across iterations; bursts within an iteration with and without interleaving | Theorem 3.3, Corollary 3.5, the interleaving remark of Section 3.2 |
+| A5 | Gilbert-Elliott across iterations, bursts within an iteration with and without interleaving | Theorem 3.3, Corollary 3.5, the interleaving remark of Section 3.2 |
 | A6 | Shard-level against packet-level loss | Loss granularity paragraph of Section 3 |
 
 ## Labels in the stored output
