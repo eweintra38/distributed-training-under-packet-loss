@@ -1,0 +1,22 @@
+c = 1.164965  (beta1^2 / beta2 = 0.852632 < 1)
+max over t <= 1e5 of the bound: bias-corrected 1.164965, uncorrected 1.164965
+random sequences: largest |m_hat / sqrt(v_hat)| = 1.000364
+growing sequence, t = 600: ratio = 1.164965
+weight bound c / lam = 11.6496, update bound 2c = 2.3299 times lr_max
+all weight and update bounds hold (theta_0 in [0, 20], lr_max in {2e-4, 6e-4, 0.5, 5})
+for |theta_0| <= 11.65: every coordinate of the update is at most 2.330 lr_max
+
+examples of m_hat / sqrt(v_hat) after the given gradients:
+  always 5 (50 steps): 1.0000
+  always 1000 (50 steps): 1.0000
+  +1, -1, +1, ... (200 steps): 0.0526
+  99 x 0.001, then one spike of 1000: 0.4459
+  each gradient 1.0556 times the last (600 steps): 1.1650
+memory of m and v in steps, 1/(1-beta): 10 and 20
+push against pull at the peak learning rate 0.0006 (largest push lr * c, pull lr * lam * w):
+  w = 0.02: push 0.0006990, pull 0.0000012
+  w = 5.00: push 0.0006990, pull 0.0003000
+  w = 11.65: push 0.0006990, pull 0.0006990
+  w = 15.00: push 0.0006990, pull 0.0009000
+lr * lam = 6e-05, largest update per coordinate 2c * lr = 0.001398
+beta1 = 0, beta2 = 0.95: c = 4.4721, weight bound c / lam = 44.72, update bound 8.944 lr_max
