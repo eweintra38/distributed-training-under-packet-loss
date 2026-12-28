@@ -20,3 +20,7 @@ push against pull at the peak learning rate 0.0006 (largest push lr * c, pull lr
   w = 15.00: push 0.0006990, pull 0.0009000
 lr * lam = 6e-05, largest update per coordinate 2c * lr = 0.001398
 beta1 = 0, beta2 = 0.95: c = 4.4721, weight bound c / lam = 44.72, update bound 8.944 lr_max
+
+random initialization, std 0.02: rms bound 2c + lam s = 2.331929 (exact for a normal x0: 2.331526)
+  lr_max = 0.0006: largest rms update over coordinates = 1.1600 lr_max (bound 2.3319)
+  lr_max = 0.5: largest rms update over coordinates = 1.3237 lr_max (bound 2.3319)

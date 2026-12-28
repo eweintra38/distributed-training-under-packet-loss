@@ -7,10 +7,12 @@ Claims checked (beta1 = 0.9, beta2 = 0.95, weight decay 0.1, the settings of App
    The bound is tight: a gradient sequence that grows like (beta2 / beta1)^t comes close to it.
 2. With decoupled weight decay lam and lr_t * lam <= 1, every weight stays below
    M = max(|theta_0|, c / lam) in absolute value, so every coordinate of the update
-   lr_t * (ratio + lam * theta) is at most lr_t * (c + lam * M), which is 2 c lr_max = 2.33 lr_max
-   when |theta_0| <= c / lam = 11.65 (initialization std 0.02).
+   lr_t * (ratio + lam * theta) is at most lr_t * (c + lam * M) <= lr_max (2c + lam |theta_0|).
+3. For a random initialization with mean zero and standard deviation s = 0.02, the Minkowski
+   inequality bounds the root-mean-square of every coordinate of the update by
+   (2c + lam s) lr_max = 2.332 lr_max, the constant stated in the thesis.
 
-Usage: python adamw_bound_check.py   (standard library only, fixed seed)
+Usage: python adamw_bound_check.py   (standard library only, fixed seeds)
 """
 import math
 import random
@@ -120,3 +122,43 @@ print(f"lr * lam = {lr_peak * lam:.0e}, largest update per coordinate 2c * lr = 
 # The bound depends on the betas: the ablation run main_b10 of the repository uses beta1 = 0
 c0 = 1 / math.sqrt(1 - b2)
 print(f"beta1 = 0, beta2 = {b2}: c = {c0:.4f}, weight bound c / lam = {c0 / lam:.2f}, update bound {2 * c0:.3f} lr_max")
+
+# 4. Random initialization. Since max(|x0|, c/lam) <= |x0| + c/lam, every
+#    coordinate moves by at most lr_max (2c + lam |x0|) in every iteration. The weights with weight
+#    decay are N(0, s^2) with s <= 0.02, so by the Minkowski inequality the root-mean-square of the
+#    update is at most (2c + lam s) lr_max, with no hard bound on x0.
+s = 0.02
+rms_bound = 2 * c + lam * s
+rms_gauss = math.sqrt(4 * c * c + 4 * c * lam * s * math.sqrt(2 / math.pi) + (lam * s) ** 2)
+print()
+print(f"random initialization, std {s}: rms bound 2c + lam s = {rms_bound:.6f} (exact for a normal x0: {rms_gauss:.6f})")
+assert rms_gauss <= rms_bound
+
+
+def lr_at(t, lr_max, iters, warmup, lr_min_frac=0.1):
+    if t < warmup:
+        return lr_max * (t + 1) / warmup
+    q = (t - warmup) / (iters - warmup)
+    return lr_max * (lr_min_frac + (1 - lr_min_frac) * 0.5 * (1 + math.cos(math.pi * q)))
+
+
+# Monte Carlo: normal x0, pushes away from zero for the first half (weights grow towards c/lam),
+# then towards zero (decay and push add up, the largest steps). Root-mean-square over coordinates.
+random.seed(1)
+for lr_max in (6e-4, 0.5):
+    n, iters, warmup = 400, 4000, 100
+    xs = [random.gauss(0.0, s) for _ in range(n)]
+    worst = 0.0
+    for t in range(iters):
+        lr = lr_at(t, lr_max, iters, warmup)
+        toward = t >= iters // 2
+        sq = 0.0
+        for i, x in enumerate(xs):
+            u = (c if x >= 0 else -c) if toward else (-c if x >= 0 else c)
+            step = lr * (u + lam * x)
+            xs[i] = x - step
+            sq += step * step
+            assert abs(step) <= lr_max * (2 * c + lam * abs(xs[i] + step)) + 1e-12
+        worst = max(worst, math.sqrt(sq / n) / lr_max)
+    print(f"  lr_max = {lr_max}: largest rms update over coordinates = {worst:.4f} lr_max (bound {rms_bound:.4f})")
+    assert worst <= rms_bound

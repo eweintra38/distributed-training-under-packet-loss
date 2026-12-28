@@ -11,7 +11,7 @@ and NumPy and use fixed random seeds, so every run reproduces the stored output 
 | `fritchman_check.py` | Corollary 3.5 for a three-state Fritchman chain (error states that lose every broadcast) | `fritchman_check_output.txt` |
 | `ge_predictions.py` | Corollary 3.5 for the Gilbert-Elliott channel of the experiments: predicted staleness age and drift | `ge_predictions_output.txt` |
 | `bf16_momentum_check.py` | Model of bf16 rounding of the replicas under momentum updates (explains the late-training drift) | `bf16_momentum_check_output.txt` |
-| `adamw_bound_check.py` | The bound on the update size in Assumption A3 for AdamW (Appendix A, "Update size under AdamW"): the Adam step is at most 1.165 per coordinate, the weights stay below 11.65, and every coordinate of the update is at most 2.33 times the peak learning rate. Standard library only | `adamw_bound_check_output.txt` |
+| `adamw_bound_check.py` | The bound on the update size in Assumption A3 for AdamW (Appendix A, "Update size under AdamW"): the Adam step is at most 1.165 per coordinate, the weights stay below max(starting value, 11.65), and the root-mean-square of every coordinate of the update is at most 2.332 times the peak learning rate for the random initialization. Standard library only | `adamw_bound_check_output.txt` |
 
 One more check, `drop_log_mirror.py`, is in the simulator repository
 ([`tools/packet_loss_validation/`](https://github.com/eweintra38/Megatron-LM-PacketLoss/tree/main/tools/packet_loss_validation) on its main branch).
